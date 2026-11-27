@@ -7,6 +7,9 @@ use App\Models\RecruitmentPeriod;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Models\ClassAssignment;
+use Illuminate\Support\Facades\DB;
+use Illuminate\Validation\Rule;
 
 class ApplicationController extends Controller
 {
@@ -33,12 +36,21 @@ class ApplicationController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $periodId = $request->input('recruitment_period_id');
+
         $validated = $request->validate([
             'recruitment_period_id' => ['required', 'exists:recruitment_periods,id'],
-            'nim' => ['required', 'string', 'max:30'],
+            'nim' => [
+                'required',
+                'string',
+                'max:30',
+                Rule::unique('applications', 'nim')->where(
+                    fn($query) => $query->where('recruitment_period_id', $periodId)
+                ),
+            ],
             'angkatan' => ['required', 'integer', 'min:2000', 'max:2100'],
             'phone' => ['nullable', 'string', 'max:30'],
-            'portfolio_or_link' => ['nullable', 'string', 'max:255'],
+            'portfolio_or_link' => ['nullable', 'url', 'max:255'],
             'motivation' => ['nullable', 'string'],
         ]);
 
@@ -76,18 +88,30 @@ class ApplicationController extends Controller
             'admin_notes' => ['nullable', 'string'],
         ]);
 
-        $hardcopySubmitted = $validated['admin_status'] === 'passed'
-            ? $application->hardcopy_submitted
-            : false;
+        DB::transaction(function () use ($request, $application, $validated) {
+            $isFailed = $validated['admin_status'] === 'failed';
+            $keepHardcopy = $validated['admin_status'] === 'passed' && $application->hardcopy_submitted;
 
-        $application->update([
-            'admin_status' => $validated['admin_status'],
-            'admin_notes' => $validated['admin_notes'] ?? null,
-            'hardcopy_submitted' => $hardcopySubmitted,
-            'hardcopy_submitted_at' => $hardcopySubmitted ? $application->hardcopy_submitted_at : null,
-            'verified_at' => now(),
-            'verified_by' => $request->user()->id,
-        ]);
+            $application->update([
+                'admin_status' => $validated['admin_status'],
+                'admin_notes' => $validated['admin_notes'] ?? null,
+                'hardcopy_submitted' => $keepHardcopy,
+                'hardcopy_submitted_at' => $keepHardcopy ? $application->hardcopy_submitted_at : null,
+                'verified_at' => now(),
+                'verified_by' => $request->user()->id,
+            ]);
+
+            if ($isFailed) {
+                $application->assessment?->update([
+                    'acceptance_confirmation' => 'pending',
+                    'confirmed_at' => null,
+                ]);
+
+                ClassAssignment::where('application_id', $application->id)
+                    ->where('status', 'selected')
+                    ->update(['status' => 'cancelled']);
+            }
+        });
 
         return back()->with('status', 'Status seleksi administrasi berhasil diperbarui.');
     }
