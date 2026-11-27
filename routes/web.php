@@ -4,6 +4,7 @@ use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\RecruitmentPeriodController;
 use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\SelectionController;
 
 
 Route::get('/', function () {
@@ -39,6 +40,20 @@ Route::middleware('auth')->group(function () {
             ->name('applications.verify-admin');
         Route::patch('/applications/{application}/hardcopy', [ApplicationController::class, 'toggleHardcopy'])
             ->name('applications.hardcopy');
+    });
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/selection', [SelectionController::class, 'index'])->name('selection.index');
+    Route::post('/assessments/{assessment}/confirm', [SelectionController::class, 'confirmAcceptance'])
+        ->middleware('role:calon_asisten')
+        ->name('assessments.confirm');
+
+    Route::middleware('role:koordinator,panitia')->group(function () {
+        Route::post('/test-schedules', [SelectionController::class, 'storeSchedule'])
+            ->name('test-schedules.store');
+        Route::put('/applications/{application}/assessment', [SelectionController::class, 'saveAssessment'])
+            ->name('assessments.save');
     });
 });
 

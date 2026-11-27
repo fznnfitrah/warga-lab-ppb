@@ -5,6 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 
 
 class RecruitmentPeriod extends Model
@@ -42,5 +43,16 @@ class RecruitmentPeriod extends Model
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);
+    }
+
+    public function assessment(): HasOne
+    {
+        return $this->hasOne(Assessment::class);
+    }
+
+    // Di dalam class RecruitmentPeriod
+    public function testSchedules(): HasMany
+    {
+        return $this->hasMany(TestSchedule::class)->orderBy('scheduled_at');
     }
 }
