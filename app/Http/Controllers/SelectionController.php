@@ -9,6 +9,8 @@ use App\Models\TestSchedule;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\View\View;
+use App\Models\ClassAssignment;
+use Illuminate\Support\Facades\DB;
 
 class SelectionController extends Controller
 {
@@ -72,7 +74,7 @@ class SelectionController extends Controller
                 $validated['technical_score'] ?? null,
                 $validated['teaching_score'] ?? null,
                 $validated['interview_score'] ?? null,
-            ], fn ($v) => $v !== null);
+            ], fn($v) => $v !== null);
 
             if (count($scores) > 0) {
                 $finalScore = round(array_sum($scores) / count($scores), 2);
@@ -100,8 +102,14 @@ class SelectionController extends Controller
 
     public function confirmAcceptance(Request $request, Assessment $assessment): RedirectResponse
     {
-        if ($assessment->application->user_id !== $request->user()->id) {
+        $assessment->loadMissing('application');
+
+        if (! $assessment->application || $assessment->application->user_id !== $request->user()->id) {
             abort(403);
+        }
+
+        if ($assessment->application->admin_status !== 'passed') {
+            return back()->withErrors(['confirmation' => 'Konfirmasi hanya tersedia untuk peserta yang lolos seleksi administrasi.']);
         }
 
         if ($assessment->final_status !== 'accepted') {
@@ -112,10 +120,18 @@ class SelectionController extends Controller
             'acceptance_confirmation' => ['required', 'in:confirmed,declined'],
         ]);
 
-        $assessment->update([
-            'acceptance_confirmation' => $validated['acceptance_confirmation'],
-            'confirmed_at' => now(),
-        ]);
+        DB::transaction(function () use ($assessment, $validated) {
+            $assessment->update([
+                'acceptance_confirmation' => $validated['acceptance_confirmation'],
+                'confirmed_at' => now(),
+            ]);
+
+            if ($validated['acceptance_confirmation'] === 'declined') {
+                ClassAssignment::where('application_id', $assessment->application_id)
+                    ->where('status', 'selected')
+                    ->update(['status' => 'cancelled']);
+            }
+        });
 
         return back()->with('status', 'Konfirmasi status kelulusan berhasil disimpan.');
     }

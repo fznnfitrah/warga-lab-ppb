@@ -10,6 +10,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\View\View;
+use Illuminate\Validation\Rule;
 
 class TeachingClassController extends Controller
 {
@@ -43,10 +44,19 @@ class TeachingClassController extends Controller
 
     public function store(Request $request): RedirectResponse
     {
+        $periodId = $request->input('recruitment_period_id');
+
         $validated = $request->validate([
             'recruitment_period_id' => ['required', 'exists:recruitment_periods,id'],
             'course_name' => ['required', 'string', 'max:255'],
-            'class_code' => ['required', 'string', 'max:50'],
+            'class_code' => [
+                'required',
+                'string',
+                'max:50',
+                Rule::unique('teaching_classes', 'class_code')->where(
+                    fn($query) => $query->where('recruitment_period_id', $periodId)
+                ),
+            ],
             'day_of_week' => ['required', 'in:Senin,Selasa,Rabu,Kamis,Jumat,Sabtu'],
             'start_time' => ['required', 'date_format:H:i'],
             'end_time' => ['required', 'date_format:H:i', 'after:start_time'],
@@ -70,6 +80,22 @@ class TeachingClassController extends Controller
             ->where('id', $validated['application_id'])
             ->where('user_id', $request->user()->id)
             ->firstOrFail();
+
+        if ($application->admin_status !== 'passed') {
+            return back()->withErrors(['class' => 'Pemilihan kelas hanya untuk peserta yang lolos seleksi administrasi.']);
+        }
+
+        if ($application->recruitment_period_id !== $teachingClass->recruitment_period_id) {
+            return back()->withErrors(['class' => 'Kelas tidak berasal dari periode pendaftaran yang sama.']);
+        }
+
+        if (
+            ! $application->assessment
+            || $application->assessment->final_status !== 'accepted'
+            || $application->assessment->acceptance_confirmation !== 'confirmed'
+        ) {
+            return back()->withErrors(['class' => 'Pemilihan kelas hanya untuk peserta yang diterima dan sudah mengonfirmasi bersedia.']);
+        }
 
         if ($application->recruitment_period_id !== $teachingClass->recruitment_period_id) {
             return back()->withErrors(['class' => 'Kelas tidak berasal dari periode pendaftaran yang sama.']);
