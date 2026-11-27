@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\AdminStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -32,6 +33,7 @@ class Application extends Model
     {
         return [
             'angkatan' => 'integer',
+            'admin_status' => AdminStatus::class,
             'hardcopy_submitted' => 'boolean',
             'hardcopy_submitted_at' => 'datetime',
             'verified_at' => 'datetime',

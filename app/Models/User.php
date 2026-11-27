@@ -37,4 +37,14 @@ class User extends Authenticatable
     {
         return in_array($this->role, $roles, true);
     }
+
+    public function isStaff(): bool
+    {
+        return $this->hasRole('koordinator', 'panitia');
+    }
+
+    public function isCandidate(): bool
+    {
+        return $this->hasRole('calon_asisten');
+    }
 }

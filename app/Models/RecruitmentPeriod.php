@@ -2,6 +2,7 @@
 
 namespace App\Models;
 
+use App\Enums\RecruitmentPeriodStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
@@ -26,6 +27,7 @@ class RecruitmentPeriod extends Model
         return [
             'registration_start' => 'date',
             'registration_end' => 'date',
+            'status' => RecruitmentPeriodStatus::class,
         ];
     }
 

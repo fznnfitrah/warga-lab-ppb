@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\ClassAssignmentStatus;
+use App\Enums\DayOfWeek;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -26,6 +28,7 @@ class TeachingClass extends Model
     protected function casts(): array
     {
         return [
+            'day_of_week' => DayOfWeek::class,
             'assistant_quota' => 'integer',
         ];
     }
@@ -42,6 +45,7 @@ class TeachingClass extends Model
 
     public function activeAssignments(): HasMany
     {
-        return $this->hasMany(ClassAssignment::class)->where('status', 'selected');
+        return $this->hasMany(ClassAssignment::class)
+            ->where('status', ClassAssignmentStatus::Selected->value);
     }
 }

@@ -2,6 +2,8 @@
 
 namespace App\Models;
 
+use App\Enums\AcceptanceConfirmation;
+use App\Enums\AssessmentStatus;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
@@ -31,6 +33,8 @@ class Assessment extends Model
             'teaching_score' => 'decimal:2',
             'interview_score' => 'decimal:2',
             'final_score' => 'decimal:2',
+            'final_status' => AssessmentStatus::class,
+            'acceptance_confirmation' => AcceptanceConfirmation::class,
             'confirmed_at' => 'datetime',
         ];
     }
