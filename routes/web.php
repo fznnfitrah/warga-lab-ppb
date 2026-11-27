@@ -3,6 +3,7 @@
 use App\Http\Controllers\ProfileController;
 use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\RecruitmentPeriodController;
+use App\Http\Controllers\ApplicationController;
 
 
 Route::get('/', function () {
@@ -27,4 +28,18 @@ Route::middleware(['auth', 'role:koordinator,panitia'])->group(function () {
     Route::patch('/quotas/{quota}', [RecruitmentPeriodController::class, 'updateQuota'])->name('quotas.update');
 });
 
-require __DIR__.'/auth.php';
+Route::middleware('auth')->group(function () {
+    Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
+    Route::post('/applications', [ApplicationController::class, 'store'])
+        ->middleware('role:calon_asisten')
+        ->name('applications.store');
+
+    Route::middleware('role:koordinator,panitia')->group(function () {
+        Route::patch('/applications/{application}/verify-admin', [ApplicationController::class, 'verifyAdmin'])
+            ->name('applications.verify-admin');
+        Route::patch('/applications/{application}/hardcopy', [ApplicationController::class, 'toggleHardcopy'])
+            ->name('applications.hardcopy');
+    });
+});
+
+require __DIR__ . '/auth.php';
