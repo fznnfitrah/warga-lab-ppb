@@ -15,6 +15,24 @@
                     <x-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                         {{ __('Dashboard') }}
                     </x-nav-link>
+
+                    @if (Auth::user()->isStaff())
+                        <x-nav-link :href="route('periods.index')" :active="request()->routeIs('periods.*')">
+                            Periode &amp; Kuota
+                        </x-nav-link>
+                    @endif
+
+                    @if (Auth::user()->isStaff() || Auth::user()->isCandidate())
+                        <x-nav-link :href="route('applications.index')" :active="request()->routeIs('applications.*')">
+                            Pendaftaran
+                        </x-nav-link>
+                        <x-nav-link :href="route('selection.index')" :active="request()->routeIs('selection.*')">
+                            Seleksi
+                        </x-nav-link>
+                        <x-nav-link :href="route('classes.index')" :active="request()->routeIs('classes.*')">
+                            Kelas
+                        </x-nav-link>
+                    @endif
                 </div>
             </div>
 
@@ -70,6 +88,24 @@
             <x-responsive-nav-link :href="route('dashboard')" :active="request()->routeIs('dashboard')">
                 {{ __('Dashboard') }}
             </x-responsive-nav-link>
+
+            @if (Auth::user()->isStaff())
+                <x-responsive-nav-link :href="route('periods.index')" :active="request()->routeIs('periods.*')">
+                    Periode &amp; Kuota
+                </x-responsive-nav-link>
+            @endif
+
+            @if (Auth::user()->isStaff() || Auth::user()->isCandidate())
+                <x-responsive-nav-link :href="route('applications.index')" :active="request()->routeIs('applications.*')">
+                    Pendaftaran
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('selection.index')" :active="request()->routeIs('selection.*')">
+                    Seleksi
+                </x-responsive-nav-link>
+                <x-responsive-nav-link :href="route('classes.index')" :active="request()->routeIs('classes.*')">
+                    Kelas
+                </x-responsive-nav-link>
+            @endif
         </div>
 
         <!-- Responsive Settings Options -->
