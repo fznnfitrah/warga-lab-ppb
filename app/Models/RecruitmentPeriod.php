@@ -55,4 +55,16 @@ class RecruitmentPeriod extends Model
     {
         return $this->hasMany(TestSchedule::class)->orderBy('scheduled_at');
     }
+
+    // Di dalam class Application
+    public function classAssignments(): HasMany
+    {
+        return $this->hasMany(ClassAssignment::class);
+    }
+
+    // Di dalam class RecruitmentPeriod
+    public function teachingClasses(): HasMany
+    {
+        return $this->hasMany(TeachingClass::class)->orderBy('day_of_week')->orderBy('start_time');
+    }
 }

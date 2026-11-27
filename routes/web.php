@@ -5,6 +5,7 @@ use Illuminate\Support\Facades\Route;
 use App\Http\Controllers\RecruitmentPeriodController;
 use App\Http\Controllers\ApplicationController;
 use App\Http\Controllers\SelectionController;
+use App\Http\Controllers\TeachingClassController;
 
 
 Route::get('/', function () {
@@ -54,6 +55,22 @@ Route::middleware('auth')->group(function () {
             ->name('test-schedules.store');
         Route::put('/applications/{application}/assessment', [SelectionController::class, 'saveAssessment'])
             ->name('assessments.save');
+    });
+});
+
+Route::middleware('auth')->group(function () {
+    Route::get('/classes', [TeachingClassController::class, 'index'])->name('classes.index');
+
+    Route::middleware('role:calon_asisten')->group(function () {
+        Route::post('/classes/{teachingClass}/select', [TeachingClassController::class, 'selectClass'])
+            ->name('classes.select');
+        Route::patch('/class-assignments/{assignment}/cancel', [TeachingClassController::class, 'cancelClass'])
+            ->name('class-assignments.cancel');
+    });
+
+    Route::middleware('role:koordinator,panitia')->group(function () {
+        Route::post('/classes', [TeachingClassController::class, 'store'])
+            ->name('classes.store');
     });
 });
 
