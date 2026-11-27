@@ -1,12 +1,11 @@
 <?php
 
-use App\Http\Controllers\ProfileController;
-use Illuminate\Support\Facades\Route;
-use App\Http\Controllers\RecruitmentPeriodController;
 use App\Http\Controllers\ApplicationController;
+use App\Http\Controllers\ProfileController;
+use App\Http\Controllers\RecruitmentPeriodController;
 use App\Http\Controllers\SelectionController;
 use App\Http\Controllers\TeachingClassController;
-
+use Illuminate\Support\Facades\Route;
 
 Route::get('/', function () {
     return view('welcome');
@@ -14,7 +13,7 @@ Route::get('/', function () {
 
 Route::get('/dashboard', function () {
     return view('dashboard');
-})->middleware(['auth', 'verified'])->name('dashboard');
+})->middleware('auth')->name('dashboard');
 
 Route::middleware('auth')->group(function () {
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
@@ -31,7 +30,9 @@ Route::middleware(['auth', 'role:koordinator,panitia'])->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/applications', [ApplicationController::class, 'index'])->name('applications.index');
+    Route::get('/applications', [ApplicationController::class, 'index'])
+        ->middleware('role:calon_asisten,koordinator,panitia')
+        ->name('applications.index');
     Route::post('/applications', [ApplicationController::class, 'store'])
         ->middleware('role:calon_asisten')
         ->name('applications.store');
@@ -45,7 +46,9 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/selection', [SelectionController::class, 'index'])->name('selection.index');
+    Route::get('/selection', [SelectionController::class, 'index'])
+        ->middleware('role:calon_asisten,koordinator,panitia')
+        ->name('selection.index');
     Route::post('/assessments/{assessment}/confirm', [SelectionController::class, 'confirmAcceptance'])
         ->middleware('role:calon_asisten')
         ->name('assessments.confirm');
@@ -59,7 +62,9 @@ Route::middleware('auth')->group(function () {
 });
 
 Route::middleware('auth')->group(function () {
-    Route::get('/classes', [TeachingClassController::class, 'index'])->name('classes.index');
+    Route::get('/classes', [TeachingClassController::class, 'index'])
+        ->middleware('role:calon_asisten,koordinator,panitia')
+        ->name('classes.index');
 
     Route::middleware('role:calon_asisten')->group(function () {
         Route::post('/classes/{teachingClass}/select', [TeachingClassController::class, 'selectClass'])
@@ -74,4 +79,4 @@ Route::middleware('auth')->group(function () {
     });
 });
 
-require __DIR__ . '/auth.php';
+require __DIR__.'/auth.php';
