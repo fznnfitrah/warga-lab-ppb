@@ -5,8 +5,7 @@ namespace App\Models;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\HasMany;
-use Illuminate\Database\Eloquent\Relations\HasOne;
-
+use Illuminate\Database\Eloquent\Relations\HasManyThrough;
 
 class RecruitmentPeriod extends Model
 {
@@ -35,36 +34,33 @@ class RecruitmentPeriod extends Model
         return $this->hasMany(Quota::class);
     }
 
-    public function getTotalApprovedQuotaAttribute(): int
-    {
-        return (int) $this->quotas->sum('approved_count');
-    }
-
     public function applications(): HasMany
     {
         return $this->hasMany(Application::class);
     }
 
-    public function assessment(): HasOne
-    {
-        return $this->hasOne(Assessment::class);
-    }
-
-    // Di dalam class RecruitmentPeriod
     public function testSchedules(): HasMany
     {
         return $this->hasMany(TestSchedule::class)->orderBy('scheduled_at');
     }
 
-    // Di dalam class Application
-    public function classAssignments(): HasMany
-    {
-        return $this->hasMany(ClassAssignment::class);
-    }
-
-    // Di dalam class RecruitmentPeriod
     public function teachingClasses(): HasMany
     {
         return $this->hasMany(TeachingClass::class)->orderBy('day_of_week')->orderBy('start_time');
+    }
+
+    public function assessments(): HasManyThrough
+    {
+        return $this->hasManyThrough(Assessment::class, Application::class);
+    }
+
+    public function classAssignments(): HasManyThrough
+    {
+        return $this->hasManyThrough(ClassAssignment::class, TeachingClass::class);
+    }
+
+    public function getTotalApprovedQuotaAttribute(): int
+    {
+        return (int) $this->quotas->sum('approved_count');
     }
 }
