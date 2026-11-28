@@ -1,32 +1,30 @@
-<li class="rounded-md border border-gray-200 p-3">
-    <form method="POST" action="{{ route('quotas.update', $quota) }}" class="flex flex-wrap items-end gap-2">
-        @csrf
-        @method('PATCH')
+@props(['quota'])
 
-        <div class="min-w-48 flex-1">
-            <x-input-label :for="'quota-label-'.$quota->id" value="Label" />
-            <x-text-input :id="'quota-label-'.$quota->id" name="label" type="text" class="mt-1 block w-full"
-                          :value="$quota->label" required />
-        </div>
+<form method="POST" action="{{ route('quotas.update', $quota) }}" class="p-3 bg-forest-50 border-2 border-forest-950 grid grid-cols-1 sm:grid-cols-12 gap-2.5 items-end">
+    @csrf
+    @method('PATCH')
 
-        <div>
-            <x-input-label :for="'quota-target-'.$quota->id" value="Target" />
-            <x-text-input :id="'quota-target-'.$quota->id" name="target_count" type="number" min="0"
-                          class="mt-1 block w-24" :value="$quota->target_count" />
-        </div>
+    <div class="sm:col-span-3">
+        <label class="block text-[11px] font-extrabold uppercase tracking-wider text-forest-950 mb-1">Label Kuota</label>
+        <input type="text" name="label" value="{{ old('label.' . $quota->id, $quota->label) }}" class="brutal-input w-full text-xs py-1.5" required>
+    </div>
 
-        <div>
-            <x-input-label :for="'quota-approved-'.$quota->id" value="Disetujui" />
-            <x-text-input :id="'quota-approved-'.$quota->id" name="approved_count" type="number" min="0"
-                          class="mt-1 block w-24" :value="$quota->approved_count" />
-        </div>
+    <div class="sm:col-span-2">
+        <label class="block text-[11px] font-extrabold uppercase tracking-wider text-forest-950 mb-1">Target</label>
+        <input type="number" min="0" name="target_count" value="{{ old('target_count.' . $quota->id, $quota->target_count) }}" class="brutal-input w-full text-xs py-1.5" required>
+    </div>
 
-        <div class="min-w-40 flex-1">
-            <x-input-label :for="'quota-notes-'.$quota->id" value="Catatan" />
-            <x-text-input :id="'quota-notes-'.$quota->id" name="notes" type="text" class="mt-1 block w-full"
-                          :value="$quota->notes" />
-        </div>
+    <div class="sm:col-span-2">
+        <label class="block text-[11px] font-extrabold uppercase tracking-wider text-forest-950 mb-1">Disetujui</label>
+        <input type="number" min="0" name="approved_count" value="{{ old('approved_count.' . $quota->id, $quota->approved_count) }}" class="brutal-input w-full text-xs py-1.5" required>
+    </div>
 
-        <x-secondary-button type="submit">Update Kuota</x-secondary-button>
-    </form>
-</li>
+    <div class="sm:col-span-3">
+        <label class="block text-[11px] font-extrabold uppercase tracking-wider text-forest-950 mb-1">Catatan</label>
+        <input type="text" name="notes" value="{{ old('notes.' . $quota->id, $quota->notes) }}" class="brutal-input w-full text-xs py-1.5">
+    </div>
+
+    <div class="sm:col-span-2 flex justify-end">
+        <x-secondary-button type="submit" class="w-full justify-center py-1.5">{{ __('Update') }}</x-secondary-button>
+    </div>
+</form>

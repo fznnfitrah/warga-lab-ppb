@@ -1,69 +1,64 @@
+@php
+$user = auth()->user();
+$isStaff = $user && method_exists($user, 'isStaff')
+? $user->isStaff()
+: ($user && in_array($user->role, ['koordinator', 'panitia'], true));
+$isCandidate = $user && method_exists($user, 'isCandidate')
+? $user->isCandidate()
+: ($user && $user->role === 'calon_asisten');
+@endphp
+
 <x-app-layout>
     <x-slot name="header">
-        <h2 class="text-xl font-semibold leading-tight text-gray-800">
-            Jadwal Tes, Penilaian &amp; Hasil Akhir
-        </h2>
+        <div>
+            <p class="text-xs font-extrabold uppercase tracking-wider text-limecard">Tahap 02</p>
+            <h2 class="font-extrabold text-xl uppercase tracking-tight leading-tight">
+                {{ __('Jadwal Tes & Penilaian Seleksi') }}
+            </h2>
+        </div>
     </x-slot>
 
-    <div class="py-6">
-        <div class="mx-auto max-w-7xl space-y-6 sm:px-6 lg:px-8">
-            <x-flash-status />
-            <x-form-errors />
+    <div class="space-y-6">
+        <x-flash-status />
+        <x-form-errors />
 
-            @if (auth()->user()->isStaff())
-                @include('selection.partials.schedule-form')
-            @endif
+        @if ($isStaff)
+        @include('selection.partials.schedule-form')
+        @endif
 
-            @include('selection.partials.schedule-list')
+        @include('selection.partials.schedule-list')
 
-            @if (auth()->user()->isCandidate())
-                @include('selection.partials.my-result')
-            @elseif (auth()->user()->isStaff())
-                <div class="bg-white p-6 shadow-sm sm:rounded-lg">
-                    <h2 class="text-lg font-semibold text-gray-900">Penilaian &amp; Hasil Akhir (Lolos Administrasi)</h2>
+        @if ($isCandidate)
+        @include('selection.partials.my-result')
+        @elseif ($isStaff)
+        <div class="brutal-card p-6 space-y-4">
+            <h3 class="text-base font-extrabold uppercase tracking-wider text-forest-950 pb-3 border-b-2 border-forest-950">
+                Penilaian Akhir Peserta (Lolos Administrasi)
+            </h3>
 
-                    <div class="mt-4 overflow-x-auto">
-                        <table class="min-w-full divide-y divide-gray-200 text-sm">
-                            <thead class="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
-                                <tr>
-                                    <th class="px-3 py-2">Peserta</th>
-                                    <th class="px-3 py-2">Periode</th>
-                                    <th class="px-3 py-2">Hardcopy</th>
-                                    <th class="px-3 py-2">Penilaian</th>
-                                </tr>
-                            </thead>
-                            <tbody class="divide-y divide-gray-100">
-                                @forelse ($eligibleApplications as $application)
-                                    @php($assessment = $application->assessment)
-                                    <tr>
-                                        <td class="px-3 py-3">
-                                            <div class="font-medium text-gray-900">{{ $application->user->name }}</div>
-                                            <div class="text-xs text-gray-500">{{ $application->nim }}</div>
-                                        </td>
-                                        <td class="px-3 py-3">{{ $application->period->name }}</td>
-                                        <td class="px-3 py-3">{{ $application->hardcopy_submitted ? 'Sudah' : 'Belum' }}</td>
-                                        <td class="px-3 py-3">
-                                            @include('selection.partials.assessment-form', ['application' => $application, 'assessment' => $assessment])
-                                            @if ($assessment)
-                                                <div class="mt-2 text-xs text-gray-500">
-                                                    Konfirmasi peserta:
-                                                    <strong>{{ $assessment->acceptance_confirmation->label() }}</strong>
-                                                </div>
-                                            @endif
-                                        </td>
-                                    </tr>
-                                @empty
-                                    <tr>
-                                        <td colspan="4" class="px-3 py-4">
-                                            <x-empty-state message="Belum ada peserta yang lolos administrasi." />
-                                        </td>
-                                    </tr>
-                                @endforelse
-                            </tbody>
-                        </table>
+            @if ($eligibleApplications->isEmpty())
+            <x-empty-state message="Belum ada peserta yang lolos seleksi administrasi untuk dinilai." />
+            @else
+            <div class="space-y-4">
+                @foreach ($eligibleApplications as $app)
+                <div class="border-2 border-forest-950 p-4 bg-white space-y-3">
+                    <div class="flex flex-wrap items-center justify-between gap-2">
+                        <div>
+                            <span class="font-extrabold text-sm text-forest-950">{{ $app->user?->name ?? '-' }}</span>
+                            <span class="text-xs text-ink/75">• NIM {{ $app->nim }} • {{ $app->period?->name ?? '-' }}</span>
+                        </div>
+                        <x-status-badge :status="$app->assessment?->final_status ?? 'pending'" />
                     </div>
+
+                    @include('selection.partials.assessment-form', [
+                    'application' => $app,
+                    'assessment' => $app->assessment,
+                    ])
                 </div>
+                @endforeach
+            </div>
             @endif
         </div>
+        @endif
     </div>
 </x-app-layout>

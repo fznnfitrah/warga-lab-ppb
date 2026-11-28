@@ -1,47 +1,43 @@
-<div class="bg-white p-6 shadow-sm sm:rounded-lg">
-    <h2 class="text-lg font-semibold text-gray-900">Riwayat Pendaftaran Saya</h2>
+<div class="brutal-card p-6 space-y-4">
+    <h3 class="text-base font-extrabold uppercase tracking-wider text-forest-950 pb-3 border-b-2 border-forest-950">
+        Riwayat Pendaftaran Saya
+    </h3>
 
-    <div class="mt-4 overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200 text-sm">
-            <thead class="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
+    @if ($myApplications->isEmpty())
+    <x-empty-state message="Anda belum mengirimkan pendaftaran pada periode mana pun." />
+    @else
+    <div class="brutal-table-wrap shadow-none">
+        <table class="brutal-table">
+            <thead>
                 <tr>
-                    <th class="px-3 py-2">Periode</th>
-                    <th class="px-3 py-2">NIM / Angkatan</th>
-                    <th class="px-3 py-2">Status Administrasi</th>
-                    <th class="px-3 py-2">Catatan</th>
-                    <th class="px-3 py-2">Hardcopy</th>
+                    <th>Periode</th>
+                    <th>NIM / Angkatan</th>
+                    <th>Administrasi</th>
+                    <th>Hardcopy</th>
+                    <th>Catatan</th>
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse ($myApplications as $application)
-                    <tr>
-                        <td class="px-3 py-3">{{ $application->period->name }}</td>
-                        <td class="px-3 py-3">{{ $application->nim }} ({{ $application->angkatan }})</td>
-                        <td class="px-3 py-3">
-                            <x-status-badge :status="$application->admin_status" />
-                        </td>
-                        <td class="px-3 py-3">{{ $application->admin_notes ?? '-' }}</td>
-                        <td class="px-3 py-3">
-                            @if ($application->admin_status->isPassed())
-                                {{ $application->hardcopy_submitted ? 'Sudah diserahkan' : 'Belum diserahkan' }}
-                                @if ($application->hardcopy_submitted_at)
-                                    <span class="block text-xs text-gray-500">
-                                        {{ $application->hardcopy_submitted_at->format('d/m/Y H:i') }}
-                                    </span>
-                                @endif
-                            @else
-                                -
-                            @endif
-                        </td>
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="5" class="px-3 py-4">
-                            <x-empty-state message="Belum ada pendaftaran." />
-                        </td>
-                    </tr>
-                @endforelse
+            <tbody>
+                @foreach ($myApplications as $app)
+                <tr>
+                    <td class="font-bold">{{ $app->period?->name ?? '-' }}</td>
+                    <td>
+                        <span class="font-bold">{{ $app->nim }}</span>
+                        <span class="text-xs text-ink/70">({{ $app->angkatan }})</span>
+                    </td>
+                    <td>
+                        <x-status-badge :status="$app->admin_status" />
+                    </td>
+                    <td>
+                        <span class="inline-block px-2 py-0.5 text-xs font-extrabold uppercase border-2 border-forest-950 {{ $app->hardcopy_submitted ? 'bg-mintbadge' : 'bg-forest-50' }}">
+                            {{ $app->hardcopy_submitted ? 'Sudah Diserahkan' : 'Belum' }}
+                        </span>
+                    </td>
+                    <td class="text-xs text-ink/80">{{ $app->admin_notes ?: '-' }}</td>
+                </tr>
+                @endforeach
             </tbody>
         </table>
     </div>
+    @endif
 </div>

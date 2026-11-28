@@ -1,90 +1,89 @@
-<div class="bg-white p-6 shadow-sm sm:rounded-lg">
-    <h2 class="text-lg font-semibold text-gray-900">{{ $period->name }}</h2>
+@props(['period', 'confirmedApplications' => collect(), 'myAssignments' => collect()])
 
-    <div class="mt-4 overflow-x-auto">
-        <table class="min-w-full divide-y divide-gray-200 text-sm">
-            <thead class="bg-gray-50 text-left text-xs font-semibold uppercase text-gray-500">
+@php
+$user = auth()->user();
+$isCandidate = $user && method_exists($user, 'isCandidate')
+? $user->isCandidate()
+: ($user && $user->role === 'calon_asisten');
+$matchingApps = $isCandidate
+? $confirmedApplications->where('recruitment_period_id', $period->id)
+: collect();
+@endphp
+
+<div class="brutal-card p-6 space-y-4">
+    <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b-2 border-forest-950">
+        <h3 class="text-base font-extrabold uppercase tracking-wider text-forest-950">
+            {{ $period->name }}
+        </h3>
+        <span class="px-2.5 py-0.5 bg-forest-50 border-2 border-forest-950 text-xs font-extrabold">
+            {{ $period->teachingClasses->count() }} Kelas
+        </span>
+    </div>
+
+    @if ($period->teachingClasses->isEmpty())
+    <x-empty-state message="Belum ada kelas mengajar pada periode ini." />
+    @else
+    <div class="brutal-table-wrap shadow-none">
+        <table class="brutal-table">
+            <thead>
                 <tr>
-                    <th class="px-3 py-2">Mata Kuliah &amp; Kelas</th>
-                    <th class="px-3 py-2">Jadwal &amp; Ruang</th>
-                    <th class="px-3 py-2">Kuota</th>
-                    <th class="px-3 py-2">Asisten Terplotting</th>
-                    @if (auth()->user()->isCandidate())
-                        <th class="px-3 py-2">Aksi</th>
+                    <th>Kode &amp; Mata Kuliah</th>
+                    <th>Jadwal</th>
+                    <th>Kuota</th>
+                    <th>Asisten Terpilih</th>
+                    @if ($isCandidate)
+                    <th>Pilih Kelas</th>
                     @endif
                 </tr>
             </thead>
-            <tbody class="divide-y divide-gray-100">
-                @forelse ($period->teachingClasses as $class)
-                    @php
-                        $filled = $class->activeAssignments->count();
-                        $remaining = max(0, $class->assistant_quota - $filled);
-                    @endphp
-                    <tr>
-                        <td class="px-3 py-3">
-                            <strong>{{ $class->course_name }}</strong>
-                            <span class="text-gray-500">({{ $class->class_code }})</span>
-                        </td>
-                        <td class="px-3 py-3">
-                            {{ $class->day_of_week->value }},
-                            {{ substr($class->start_time, 0, 5) }} - {{ substr($class->end_time, 0, 5) }}
-                            @if ($class->room)
-                                <div class="text-xs text-gray-500">Ruang: {{ $class->room }}</div>
-                            @endif
-                        </td>
-                        <td class="px-3 py-3">
-                            {{ $filled }} / {{ $class->assistant_quota }}
-                            <span class="block text-xs text-gray-500">Sisa {{ $remaining }}</span>
-                        </td>
-                        <td class="px-3 py-3">
-                            @if ($class->activeAssignments->isEmpty())
-                                -
-                            @else
-                                <ul class="list-inside list-disc">
-                                    @foreach ($class->activeAssignments as $assignment)
-                                        <li>
-                                            {{ $assignment->application->user->name }}
-                                            ({{ $assignment->application->nim }})
-                                        </li>
-                                    @endforeach
-                                </ul>
-                            @endif
-                        </td>
-                        @if (auth()->user()->isCandidate())
-                            <td class="px-3 py-3">
-                                @php
-                                    $matchingApplications = $confirmedApplications->where('recruitment_period_id', $period->id);
-                                    $alreadySelected = $myAssignments->where('teaching_class_id', $class->id)->isNotEmpty();
-                                @endphp
-
-                                @if ($alreadySelected)
-                                    <span class="text-xs font-medium text-green-700">Sudah dipilih</span>
-                                @elseif ($matchingApplications->isEmpty())
-                                    <span class="text-xs text-gray-500">Belum memenuhi syarat</span>
-                                @elseif ($remaining <= 0)
-                                    <span class="text-xs text-gray-500">Kuota penuh</span>
-                                @else
-                                    @foreach ($matchingApplications as $application)
-                                        <form method="POST" action="{{ route('classes.select', $class) }}">
-                                            @csrf
-                                            <input type="hidden" name="application_id" value="{{ $application->id }}">
-                                            <x-secondary-button type="submit">
-                                                Pilih ({{ $application->nim }})
-                                            </x-secondary-button>
-                                        </form>
-                                    @endforeach
-                                @endif
-                            </td>
+            <tbody>
+                @foreach ($period->teachingClasses as $tc)
+                @php
+                $filled = $tc->activeAssignments->count();
+                @endphp
+                <tr>
+                    <td>
+                        <div class="font-extrabold text-forest-950">{{ $tc->class_code }} — {{ $tc->course_name }}</div>
+                        @if ($tc->room)
+                        <div class="text-xs text-ink/75">Ruang: {{ $tc->room }}</div>
                         @endif
-                    </tr>
-                @empty
-                    <tr>
-                        <td colspan="{{ auth()->user()->isCandidate() ? 5 : 4 }}" class="px-3 py-4">
-                            <x-empty-state message="Belum ada kelas pada periode ini." />
-                        </td>
-                    </tr>
-                @endforelse
+                    </td>
+                    <td class="text-xs font-semibold">
+                        {{ $tc->day_of_week }}, {{ substr((string) $tc->start_time, 0, 5) }} - {{ substr((string) $tc->end_time, 0, 5) }}
+                    </td>
+                    <td class="text-xs font-extrabold">
+                        {{ $filled }} / {{ $tc->assistant_quota }}
+                    </td>
+                    <td class="text-xs">
+                        @forelse ($tc->activeAssignments as $assign)
+                        <span class="inline-block px-2 py-0.5 mr-1 mb-1 bg-forest-100 border border-forest-950 font-bold">
+                            {{ $assign->application?->user?->name ?? ($assign->application?->nim ?? 'Asisten') }}
+                        </span>
+                        @empty
+                        <span class="text-ink/60">Belum ada</span>
+                        @endforelse
+                    </td>
+                    @if ($isCandidate)
+                    <td>
+                        @if ($matchingApps->isEmpty())
+                        <span class="text-xs text-ink/60">Tidak ada aplikasi terkonfirmasi di periode ini</span>
+                        @else
+                        <form method="POST" action="{{ route('classes.select', $tc) }}" class="flex items-center gap-1.5">
+                            @csrf
+                            <select name="application_id" class="brutal-input text-xs py-1" required>
+                                @foreach ($matchingApps as $mApp)
+                                <option value="{{ $mApp->id }}">NIM {{ $mApp->nim }}</option>
+                                @endforeach
+                            </select>
+                            <x-primary-button class="px-2.5 py-1 text-[11px]">{{ __('Pilih') }}</x-primary-button>
+                        </form>
+                        @endif
+                    </td>
+                    @endif
+                </tr>
+                @endforeach
             </tbody>
         </table>
     </div>
+    @endif
 </div>

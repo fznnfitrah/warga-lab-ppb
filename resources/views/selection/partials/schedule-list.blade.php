@@ -1,29 +1,39 @@
-<div class="bg-white p-6 shadow-sm sm:rounded-lg">
-    <h2 class="text-lg font-semibold text-gray-900">Daftar Jadwal Tes per Periode</h2>
+<div class="brutal-card p-6 space-y-4">
+    <h3 class="text-base font-extrabold uppercase tracking-wider text-forest-950 pb-3 border-b-2 border-forest-950">
+        Jadwal Tes Seleksi
+    </h3>
 
-    <div class="mt-4 space-y-5">
-        @forelse ($periods as $period)
-            <div>
-                <h3 class="font-semibold text-gray-800">{{ $period->name }}</h3>
-                <ul class="mt-2 space-y-2 text-sm text-gray-700">
-                    @forelse ($period->testSchedules as $schedule)
-                        <li class="rounded-md border border-gray-200 p-3">
-                            <strong>{{ $schedule->title }}</strong> —
-                            {{ $schedule->scheduled_at->format('d/m/Y H:i') }}
-                            @if ($schedule->location)
-                                <span class="text-gray-500">({{ $schedule->location }})</span>
-                            @endif
-                            @if ($schedule->instructions)
-                                <div class="mt-1 text-xs text-gray-500">{{ $schedule->instructions }}</div>
-                            @endif
-                        </li>
-                    @empty
-                        <li><x-empty-state message="Belum ada jadwal tes." /></li>
-                    @endforelse
-                </ul>
+    @php
+    $hasSchedules = $periods->contains(fn ($p) => $p->testSchedules->isNotEmpty());
+    @endphp
+
+    @if (! $hasSchedules)
+    <x-empty-state message="Belum ada jadwal tes yang diterbitkan." />
+    @else
+    <div class="space-y-4">
+        @foreach ($periods as $period)
+        @if ($period->testSchedules->isNotEmpty())
+        <div class="border-2 border-forest-950 bg-forest-50 p-4">
+            <h4 class="text-xs font-extrabold uppercase tracking-wider text-forest-800 mb-2.5">
+                {{ $period->name }}
+            </h4>
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                @foreach ($period->testSchedules as $schedule)
+                <div class="bg-white border-2 border-forest-950 p-3 shadow-brutal-sm">
+                    <div class="font-extrabold text-sm text-forest-950">{{ $schedule->title }}</div>
+                    <div class="text-xs font-bold text-forest-800 mt-1">{{ $schedule->scheduled_at }}</div>
+                    @if ($schedule->location)
+                    <div class="text-xs text-ink/80 mt-0.5">Lokasi: {{ $schedule->location }}</div>
+                    @endif
+                    @if ($schedule->instructions)
+                    <p class="text-xs text-ink/75 mt-1.5">{{ $schedule->instructions }}</p>
+                    @endif
+                </div>
+                @endforeach
             </div>
-        @empty
-            <x-empty-state message="Belum ada periode rekrutmen." />
-        @endforelse
+        </div>
+        @endif
+        @endforeach
     </div>
+    @endif
 </div>

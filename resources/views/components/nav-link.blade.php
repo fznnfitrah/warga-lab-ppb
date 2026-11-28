@@ -1,9 +1,10 @@
-@props(['active'])
+{{-- resources/views/components/nav-link.blade.php --}}
+@props(['active' => false])
 
 @php
 $classes = ($active ?? false)
-            ? 'inline-flex items-center px-1 pt-1 border-b-2 border-indigo-400 text-sm font-medium leading-5 text-gray-900 focus:outline-none focus:border-indigo-700 transition duration-150 ease-in-out'
-            : 'inline-flex items-center px-1 pt-1 border-b-2 border-transparent text-sm font-medium leading-5 text-gray-500 hover:text-gray-700 hover:border-gray-300 focus:outline-none focus:text-gray-700 focus:border-gray-300 transition duration-150 ease-in-out';
+? 'inline-flex items-center px-3 py-1.5 bg-limecard text-forest-950 border-2 border-forest-950 shadow-brutal-sm text-xs font-extrabold uppercase tracking-wider leading-5 focus:outline-none transition'
+: 'inline-flex items-center px-3 py-1.5 text-xs font-bold uppercase tracking-wider leading-5 text-forest-100 hover:bg-forest-800 hover:text-white border-2 border-transparent hover:border-white/40 focus:outline-none transition';
 @endphp
 
 <a {{ $attributes->merge(['class' => $classes]) }}>

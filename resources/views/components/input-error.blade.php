@@ -1,9 +1,10 @@
+{{-- resources/views/components/input-error.blade.php --}}
 @props(['messages'])
 
 @if ($messages)
-    <ul {{ $attributes->merge(['class' => 'text-sm text-red-600 space-y-1']) }}>
-        @foreach ((array) $messages as $message)
-            <li>{{ $message }}</li>
-        @endforeach
-    </ul>
+<ul {{ $attributes->merge(['class' => 'mt-1.5 text-xs font-bold text-red-800 space-y-0.5']) }}>
+    @foreach ((array) $messages as $message)
+    <li>{{ $message }}</li>
+    @endforeach
+</ul>
 @endif
