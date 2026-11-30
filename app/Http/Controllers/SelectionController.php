@@ -25,9 +25,10 @@ class SelectionController extends Controller
         $this->authorize('viewAny', Application::class);
 
         $user = $request->user();
-        $periods = RecruitmentPeriod::with('testSchedules')->latest()->get();
 
         if ($user->isStaff()) {
+            $periods = RecruitmentPeriod::with('testSchedules')->latest()->get();
+
             $eligibleApplications = Application::with(['user', 'period', 'assessment'])
                 ->where('admin_status', AdminStatus::Passed->value)
                 ->latest()
@@ -37,6 +38,11 @@ class SelectionController extends Controller
         }
 
         if ($user->isCandidate()) {
+            $periods = RecruitmentPeriod::with('testSchedules')
+                ->whereHas('applications', fn ($query) => $query->where('user_id', $user->id))
+                ->latest()
+                ->get();
+
             $myApplications = Application::with(['period.testSchedules', 'assessment'])
                 ->where('user_id', $user->id)
                 ->latest()

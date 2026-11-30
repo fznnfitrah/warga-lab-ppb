@@ -6,6 +6,7 @@ $isStaff = $user && method_exists($user, 'isStaff')
 $isCandidate = $user && method_exists($user, 'isCandidate')
 ? $user->isCandidate()
 : ($user && $user->role === 'calon_asisten');
+$canAccessClasses = $isStaff || ($isCandidate && $user->hasConfirmedClassAccess());
 @endphp
 
 <nav x-data="{ open: false }" class="bg-forest-950 text-white border-b-2 border-forest-950 sticky top-0 z-30">
@@ -42,6 +43,9 @@ $isCandidate = $user && method_exists($user, 'isCandidate')
                         {{ __('Seleksi') }}
                     </x-nav-link>
 
+                    @endif
+
+                    @if ($canAccessClasses)
                     <x-nav-link :href="route('classes.index')" :active="request()->routeIs('classes.*')">
                         {{ __('Kelas') }}
                     </x-nav-link>
@@ -118,6 +122,9 @@ $isCandidate = $user && method_exists($user, 'isCandidate')
                 {{ __('Seleksi') }}
             </x-responsive-nav-link>
 
+            @endif
+
+            @if ($canAccessClasses)
             <x-responsive-nav-link :href="route('classes.index')" :active="request()->routeIs('classes.*')">
                 {{ __('Kelas') }}
             </x-responsive-nav-link>

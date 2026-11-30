@@ -51,6 +51,102 @@ class TeachingClassTest extends TestCase
         ];
     }
 
+    public function test_candidate_without_confirmed_class_access_sees_no_classes_or_menu_link(): void
+    {
+        $period = RecruitmentPeriod::factory()->open()->create();
+        $candidate = $this->candidate();
+        $application = $this->application($period, $candidate);
+        Assessment::factory()->for($application)->accepted()->create();
+        TeachingClass::factory()->for($period, 'period')->create(['class_code' => 'IF-UNCONFIRMED']);
+
+        $this->actingAs($candidate)
+            ->get('/classes')
+            ->assertOk()
+            ->assertViewHas('periods', fn ($periods) => $periods->isEmpty())
+            ->assertViewHas('confirmedApplications', fn ($applications) => $applications->isEmpty())
+            ->assertViewHas('myAssignments', fn ($assignments) => $assignments->isEmpty())
+            ->assertDontSee(route('classes.index'))
+            ->assertDontSee('IF-UNCONFIRMED');
+    }
+
+    public function test_candidate_sees_only_classes_and_assignments_from_confirmed_eligible_periods(): void
+    {
+        $candidate = $this->candidate();
+        $firstPeriod = RecruitmentPeriod::factory()->open()->create();
+        $secondPeriod = RecruitmentPeriod::factory()->open()->create();
+        $pendingConfirmationPeriod = RecruitmentPeriod::factory()->open()->create();
+        $unpassedPeriod = RecruitmentPeriod::factory()->open()->create();
+        $notAppliedPeriod = RecruitmentPeriod::factory()->open()->create();
+
+        $firstApplication = $this->application($firstPeriod, $candidate);
+        $secondApplication = $this->application($secondPeriod, $candidate);
+        Assessment::factory()->for($firstApplication)->confirmed()->create();
+        Assessment::factory()->for($secondApplication)->confirmed()->create();
+
+        $pendingConfirmationApplication = $this->application($pendingConfirmationPeriod, $candidate);
+        Assessment::factory()->for($pendingConfirmationApplication)->accepted()->create();
+
+        $unpassedApplication = Application::factory()
+            ->for($candidate, 'user')
+            ->for($unpassedPeriod, 'period')
+            ->create();
+        Assessment::factory()->for($unpassedApplication)->confirmed()->create();
+
+        $firstClass = TeachingClass::factory()->for($firstPeriod, 'period')->create([
+            'class_code' => 'IF-ELIGIBLE-1',
+        ]);
+        $secondClass = TeachingClass::factory()->for($secondPeriod, 'period')->create([
+            'class_code' => 'IF-ELIGIBLE-2',
+        ]);
+        TeachingClass::factory()->for($pendingConfirmationPeriod, 'period')->create([
+            'class_code' => 'IF-PENDING-CONFIRMATION',
+        ]);
+        TeachingClass::factory()->for($unpassedPeriod, 'period')->create([
+            'class_code' => 'IF-UNPASSED',
+        ]);
+        TeachingClass::factory()->for($notAppliedPeriod, 'period')->create([
+            'class_code' => 'IF-NOT-APPLIED',
+        ]);
+        $firstAssignment = ClassAssignment::factory()->for($firstClass)->for($firstApplication)->create();
+        $secondAssignment = ClassAssignment::factory()->for($secondClass)->for($secondApplication)->create();
+        ClassAssignment::factory()
+            ->for($firstClass)
+            ->for($pendingConfirmationApplication)
+            ->create();
+
+        $this->actingAs($candidate)
+            ->get('/classes')
+            ->assertOk()
+            ->assertViewHas('periods', function ($periods) use ($firstPeriod, $secondPeriod): bool {
+                $periodIds = $periods->pluck('id')->sort()->values()->all();
+                $expectedPeriodIds = collect([$firstPeriod->id, $secondPeriod->id])->sort()->values()->all();
+
+                return $periodIds === $expectedPeriodIds;
+            })
+            ->assertViewHas('confirmedApplications', function ($applications) use ($firstApplication, $secondApplication): bool {
+                $applicationIds = $applications->modelKeys();
+                sort($applicationIds);
+                $expectedApplicationIds = [$firstApplication->id, $secondApplication->id];
+                sort($expectedApplicationIds);
+
+                return $applicationIds === $expectedApplicationIds;
+            })
+            ->assertViewHas('myAssignments', function ($assignments) use ($firstAssignment, $secondAssignment): bool {
+                $assignmentIds = $assignments->modelKeys();
+                sort($assignmentIds);
+                $expectedAssignmentIds = [$firstAssignment->id, $secondAssignment->id];
+                sort($expectedAssignmentIds);
+
+                return $assignmentIds === $expectedAssignmentIds;
+            })
+            ->assertSee(route('classes.index'))
+            ->assertSee('IF-ELIGIBLE-1')
+            ->assertSee('IF-ELIGIBLE-2')
+            ->assertDontSee('IF-PENDING-CONFIRMATION')
+            ->assertDontSee('IF-UNPASSED')
+            ->assertDontSee('IF-NOT-APPLIED');
+    }
+
     public function test_staff_can_create_class_and_duplicate_code_is_rejected_per_period(): void
     {
         $period = RecruitmentPeriod::factory()->open()->create();

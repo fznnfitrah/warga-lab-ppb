@@ -4,8 +4,6 @@ namespace App\Http\Controllers;
 
 use App\Actions\TeachingClasses\CancelClassAssignment;
 use App\Actions\TeachingClasses\SelectTeachingClass;
-use App\Enums\AcceptanceConfirmation;
-use App\Enums\AssessmentStatus;
 use App\Enums\ClassAssignmentStatus;
 use App\Exceptions\ClassSelectionException;
 use App\Http\Requests\TeachingClass\SelectTeachingClassRequest;
@@ -25,11 +23,12 @@ class TeachingClassController extends Controller
         $this->authorize('viewAny', TeachingClass::class);
 
         $user = $request->user();
-        $periods = RecruitmentPeriod::with([
-            'teachingClasses.activeAssignments.application.user',
-        ])->latest()->get();
 
         if ($user->isStaff()) {
+            $periods = RecruitmentPeriod::with([
+                'teachingClasses.activeAssignments.application.user',
+            ])->latest()->get();
+
             return view('classes.index', [
                 'periods' => $periods,
                 'confirmedApplications' => collect(),
@@ -38,18 +37,32 @@ class TeachingClassController extends Controller
         }
 
         if ($user->isCandidate()) {
-            $confirmedApplications = Application::with(['period', 'assessment', 'classAssignments.teachingClass'])
-                ->where('user_id', $user->id)
-                ->whereHas('assessment', function ($query) {
-                    $query->where('final_status', AssessmentStatus::Accepted->value)
-                        ->where('acceptance_confirmation', AcceptanceConfirmation::Confirmed->value);
-                })
+            $periodIds = $user->confirmedPeriodIds();
+
+            if ($periodIds->isEmpty()) {
+                return view('classes.index', [
+                    'periods' => collect(),
+                    'confirmedApplications' => collect(),
+                    'myAssignments' => collect(),
+                ]);
+            }
+
+            $periods = RecruitmentPeriod::with([
+                'teachingClasses.activeAssignments.application.user',
+            ])
+                ->whereIn('id', $periodIds)
+                ->latest()
+                ->get();
+
+            $confirmedApplications = $user->confirmedClassApplications()
+                ->with(['period', 'assessment', 'classAssignments.teachingClass'])
                 ->latest()
                 ->get();
 
             $myAssignments = ClassAssignment::with(['teachingClass.period', 'application'])
                 ->where('status', ClassAssignmentStatus::Selected->value)
-                ->whereHas('application', fn ($query) => $query->where('user_id', $user->id))
+                ->whereIn('application_id', $confirmedApplications->modelKeys())
+                ->whereHas('teachingClass', fn ($query) => $query->whereIn('recruitment_period_id', $periodIds))
                 ->get();
 
             return view('classes.index', compact('periods', 'confirmedApplications', 'myAssignments'));

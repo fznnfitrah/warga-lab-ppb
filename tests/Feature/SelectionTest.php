@@ -38,6 +38,56 @@ class SelectionTest extends TestCase
             ->create();
     }
 
+    public function test_candidate_only_sees_schedules_for_applied_periods_in_schedule_order(): void
+    {
+        $candidate = $this->candidate();
+        $firstPeriod = RecruitmentPeriod::factory()->open()->create();
+        $secondPeriod = RecruitmentPeriod::factory()->open()->create();
+        $otherPeriod = RecruitmentPeriod::factory()->open()->create();
+
+        $this->application($firstPeriod, $candidate);
+        $this->application($secondPeriod, $candidate);
+        $this->application($otherPeriod);
+
+        TestSchedule::factory()->for($firstPeriod, 'period')->create([
+            'title' => 'Wawancara',
+            'scheduled_at' => '2026-12-03 09:00:00',
+        ]);
+        TestSchedule::factory()->for($firstPeriod, 'period')->create([
+            'title' => 'Tes Tulis',
+            'scheduled_at' => '2026-12-01 09:00:00',
+        ]);
+        TestSchedule::factory()->for($otherPeriod, 'period')->create([
+            'title' => 'Jadwal Peserta Lain',
+            'scheduled_at' => '2026-12-02 09:00:00',
+        ]);
+
+        $this->actingAs($candidate)
+            ->get('/selection')
+            ->assertOk()
+            ->assertViewHas('periods', function ($periods) use ($firstPeriod, $secondPeriod): bool {
+                $periodIds = $periods->pluck('id')->sort()->values()->all();
+                $expectedPeriodIds = collect([$firstPeriod->id, $secondPeriod->id])->sort()->values()->all();
+
+                return $periodIds === $expectedPeriodIds
+                    && $periods->firstWhere('id', $firstPeriod->id)
+                        ->testSchedules->pluck('title')->all() === ['Tes Tulis', 'Wawancara'];
+            })
+            ->assertDontSee('Jadwal Peserta Lain');
+    }
+
+    public function test_candidate_without_applications_sees_no_selection_periods(): void
+    {
+        $candidate = $this->candidate();
+        $period = RecruitmentPeriod::factory()->open()->create();
+        TestSchedule::factory()->for($period, 'period')->create();
+
+        $this->actingAs($candidate)
+            ->get('/selection')
+            ->assertOk()
+            ->assertViewHas('periods', fn ($periods) => $periods->isEmpty());
+    }
+
     public function test_staff_can_create_test_schedule(): void
     {
         $period = RecruitmentPeriod::factory()->open()->create();
